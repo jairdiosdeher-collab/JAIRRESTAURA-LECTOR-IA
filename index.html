@@ -2675,6 +2675,14 @@
       window.speechSynthesis.onvoiceschanged = populateVoices;
     }
 
+    // Limpia únicamente el texto enviado a la voz; el contenido visible del PDF no se modifica.
+    function normalizeSpeechText(value) {
+      return String(value || '')
+        .replace(/[_＿﹍▁]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
     function startReadingFullDocument() {
       switchModule('lector');
       activeSentenceIdx = 0;
@@ -2706,6 +2714,11 @@
       isPaused = false;
       activeSentenceIdx = sIdx;
       const item = sentencesList[sIdx];
+      const speechText = normalizeSpeechText(item.text);
+      if (!speechText) {
+        speakFromSentenceIndex(sIdx + 1);
+        return;
+      }
       activeParagraphIdx = item.paragraphIndex;
 
       applyVisualSyncHighlight(item.paragraphIndex, item.sentenceIndex, 0);
@@ -2715,7 +2728,7 @@
 
       setReaderStatusText(`🔊 Leyendo Pág. ${item.pageNumber} · Párrafo ${item.paragraphIndex + 1}`);
 
-      const utterance = new SpeechSynthesisUtterance(item.text);
+      const utterance = new SpeechSynthesisUtterance(speechText);
       utterance.rate = Number(userPrefs.speechRate) || 1;
       utterance.volume = Number(userPrefs.speechVolume) ?? 1;
       utterance.lang = 'es-ES';
@@ -2901,7 +2914,7 @@
     function speakCustomText(text) {
       if (!('speechSynthesis' in window) || !text) return;
       stopSpeechReading();
-      const utter = new SpeechSynthesisUtterance(text);
+      const utter = new SpeechSynthesisUtterance(normalizeSpeechText(text));
       utter.rate = Number(userPrefs.speechRate) || 1;
       utter.volume = Number(userPrefs.speechVolume) ?? 1;
       const selectedVoice = systemVoices.find((v) => v.voiceURI === userPrefs.voiceURI);
